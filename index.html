@@ -87,7 +87,7 @@ textarea.in{min-height:70px;resize:vertical}
 <body>
 <div class="wrap">
 <div class="brand" id="bn"></div>
-<div class="mut">Приложение клуба · демо-версия</div>
+<div class="mut">Приложение клуба</div>
 <div class="card" id="instc" hidden style="margin:10px 0 0"><div class="row" style="align-items:center"><div style="flex:2"><b>Установить приложение</b><div class="mut" id="insth">На экран телефона, как обычное приложение.</div></div><button class="btn" id="instb" hidden onclick="instl()" style="flex:1;padding:10px">Установить</button></div></div>
 
 <div id="app">
@@ -178,7 +178,7 @@ $('#car').addEventListener('scroll',dots);
 function upl(i,inp){var f=inp.files&&inp.files[0];if(!f)return;var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);var d=c.toDataURL('image/jpeg',0.75);URL.revokeObjectURL(u);try{localStorage.setItem('bx_ph'+i,d)}catch(e){TRAINERS[i].photo=d}var x=$('#car').scrollLeft;rtr();$('#car').scrollLeft=x};im.src=u}
 rtr();
 /* ===== Режим тренера ===== */
-var TNAMES=['Касымтаев Темирлан','Тамемов Ерлан','Алимбаев Мейрам','Айдана'],TU={n:'',pin:''},TP='';
+var TNAMES=['Касымтаев Темирлан','Тамемов Ерлан','Алимбаев Мейрам','Айдана','Директор','Администратор'],TU={n:'',pin:''},TP='';
 try{var ts=JSON.parse(localStorage.getItem('bx_tu')||'null');if(ts&&ts.n&&ts.pin)TU=ts}catch(e){}
 function tpost(d){d.trainer=TU.n;d.pin=TU.pin;return fetch(LEAD_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).then(function(r){return r.json()})}
 function tmsg(t,ok){var m=$('#t_msg');if(m){m.textContent=t;m.style.color=ok?'#2ee6a6':'#ff8a93'}}
@@ -186,20 +186,28 @@ function tnet(){tmsg('Не удалось связаться с таблицей
 function openTrainer(){var c=$('#trn');c.hidden=false;rtrn();c.scrollIntoView({behavior:'smooth'})}
 function closeTrainer(){$('#trn').hidden=true}
 function rtrn(){var h='<h2>Режим тренера</h2>';
- if(!TU.n){h+='<div class="mut">Выбери себя и введи свой PIN-код.</div><select class="in" id="t_n">'+TNAMES.map(function(n){return '<option>'+esc(n)+'</option>'}).join('')+'</select><input class="in" id="t_pin" type="password" inputmode="numeric" placeholder="PIN-код" maxlength="12" autocomplete="off"><label class="chk"><input type="checkbox" id="t_rem"><span>Запомнить на этом телефоне</span></label><button class="btn" style="width:100%;margin-top:12px" onclick="tLogin()">Войти</button>'}
- else{h+='<div class="mut">Вы вошли как <b style="color:var(--tx)">'+esc(TU.n)+'</b> · <a href="#" onclick="tOut();return false" style="color:var(--mut)">Выйти</a></div>'+sessCard()+'<input class="in" id="t_ph" type="tel" placeholder="Телефон клиента" maxlength="20"><button class="btn" style="width:100%;margin-top:10px" onclick="tFind()">Найти клиента</button><div id="t_res"></div><button class="btn g" style="width:100%;margin-top:14px" onclick="tNewForm()">Новый клиент и абонемент</button><div id="t_new"></div>'}
+ if(!TU.n){h+='<div class="mut">Выбери себя и введи свой PIN-код.</div><select class="in" id="t_n">'+(TSTAFF.length?TSTAFF:TNAMES).map(function(n){return '<option>'+esc(n)+'</option>'}).join('')+'</select><input class="in" id="t_pin" type="password" inputmode="numeric" placeholder="PIN-код" maxlength="12" autocomplete="off"><label class="chk"><input type="checkbox" id="t_rem"><span>Запомнить на этом телефоне</span></label><button class="btn" style="width:100%;margin-top:12px" onclick="tLogin()">Войти</button>'}
+ else{h+='<div class="mut">Вы вошли как <b style="color:var(--tx)">'+esc(TU.n)+'</b> · <a href="#" onclick="tOut();return false" style="color:var(--mut)">Выйти</a></div>'+sessCard()+adminCard()+'<input class="in" id="t_ph" type="text" placeholder="Имя или телефон клиента" maxlength="40"><button class="btn" style="width:100%;margin-top:10px" onclick="tFind()">Найти клиента</button><div id="t_res"></div><button class="btn g" style="width:100%;margin-top:14px" onclick="tNewForm()">Новый клиент и абонемент</button><div id="t_new"></div>'}
  h+='<div id="t_msg"></div><div class="mut" style="margin-top:10px"><a href="#" onclick="closeTrainer();return false" style="color:var(--mut)">Закрыть</a></div>';
  $('#trn').innerHTML=h}
 function tLogin(){var n=$('#t_n').value,p=$('#t_pin').value.trim();if(!p){tmsg('Введи PIN-код.');return}
  var rem=$('#t_rem').checked;TU={n:n,pin:p};tmsg('Проверяем…',true);
- tpost({action:'tlogin'}).then(function(j){if(j.ok){if(rem){try{localStorage.setItem('bx_tu',JSON.stringify(TU))}catch(e){}}rtrn()}else{TU={n:'',pin:''};tmsg(j.error=='locked'?'Слишком много попыток. Подожди 15 минут.':'Неверный PIN-код.')}}).catch(function(){TU={n:'',pin:''};tnet()})}
+ tpost({action:'tlogin'}).then(function(j){if(j.ok){TU.role=j.role||'тренер';if(rem){try{localStorage.setItem('bx_tu',JSON.stringify(TU))}catch(e){}}rtrn()}else{TU={n:'',pin:''};tmsg(j.error=='locked'?'Слишком много попыток. Подожди 15 минут.':'Неверный PIN-код.')}}).catch(function(){TU={n:'',pin:''};tnet()})}
 function tOut(){TU={n:'',pin:''};try{localStorage.removeItem('bx_tu')}catch(e){}rtrn()}
-function tFind(){var ph=$('#t_ph').value.replace(/\D/g,'');if(ph.length<10){tmsg('Проверь номер телефона.');return}tmsg('Ищем…',true);
- tpost({action:'tfind',phone:ph}).then(function(j){tShow(j,ph)}).catch(tnet)}
+function tFind(){var raw=$('#t_ph').value.trim(),ph=raw.replace(/\D/g,'');
+ if(ph.length>=10){tmsg('Ищем…',true);tpost({action:'tfind',phone:ph}).then(function(j){tShow(j,ph)}).catch(tnet)}
+ else if(/[A-Za-zА-Яа-яЁё]/.test(raw))tSearch(raw);
+ else tmsg('Введи имя или телефон клиента.')}
+function tSearch(q){tmsg('Ищем…',true);tpost({action:'tsearch',q:q}).then(function(j){var r=$('#t_res');
+ if(!j.ok){r.innerHTML='';if(j.error=='pin'||j.error=='locked'){tOut();tmsg('Войди заново.')}else tmsg('Введи хотя бы 2 буквы имени.');return}
+ if(!j.items.length){r.innerHTML='';tmsg('Никого не нашли. Проверь написание или оформи нового клиента.');return}
+ tmsg('',true);
+ r.innerHTML=j.items.map(function(x){return '<button class="btn g" style="width:100%;margin-top:8px;text-align:left" data-k="'+x.key+'" onclick="tPick(this)"><b>'+esc(x.name)+'</b><span class="mut"> · '+esc(x.group)+' · осталось '+x.left+'</span></button>'}).join('')}).catch(tnet)}
+function tPick(el){$('#t_ph').value=el.dataset.k;tFind()}
 function tShow(j,ph){var r=$('#t_res');
  if(!j.ok){r.innerHTML='';if(j.error=='pin'||j.error=='locked'){tOut();tmsg('Войди заново.');return}tmsg(j.error=='notfound'?'Клиент с таким номером не найден в листе «Клиенты».':'Не получилось.');return}
- tmsg('',true);TP=ph;var need=j.today||j.left<=0;
- r.innerHTML='<div class="card" style="margin:12px 0 0"><b>'+esc(j.name)+'</b><div class="mut">'+esc(j.plan)+'</div><div style="font-size:28px;font-weight:800;margin:6px 0">'+j.left+' <span class="mut" style="font-size:14px">из '+j.total+'</span></div>'+(j.today?'<div class="warn">Сегодня занятие уже отмечено.</div>':'')+(j.left<=0?'<div class="warn">Занятия закончились.</div>':'')+'<button class="btn" style="width:100%" onclick="tVisit('+(need?'true':'false')+')">'+(need?'Всё равно отметить':'Отметить занятие')+'</button><div class="mut" style="margin-top:14px">Продлить абонемент</div><select class="in" id="t_rs"><option value="10">+10 занятий</option><option value="5">+5 занятий</option><option value="1">+1 занятие</option></select><input class="in" id="t_ra" type="number" inputmode="numeric" placeholder="Сумма, ₸ (необязательно)"><button class="btn g" style="width:100%;margin-top:8px" onclick="tRenew()">Продлить</button></div>'}
+ tmsg('',true);TP=ph;TC=j;var need=j.today||j.left<=0;
+ r.innerHTML='<div class="card" style="margin:12px 0 0"><b>'+esc(j.name)+'</b><div class="mut">'+esc(j.plan)+(j.group?' · '+esc(j.group):'')+'</div><div style="font-size:28px;font-weight:800;margin:6px 0">'+j.left+' <span class="mut" style="font-size:14px">из '+j.total+'</span></div>'+(j.today?'<div class="warn">Сегодня занятие уже отмечено.</div>':'')+(j.left<=0?'<div class="warn">Занятия закончились.</div>':'')+'<button class="btn" style="width:100%" onclick="tVisit('+(need?'true':'false')+')">'+(need?'Всё равно отметить':'Отметить занятие')+'</button><div class="mut" style="margin-top:14px">Продлить абонемент</div><select class="in" id="t_rs"><option value="10">+10 занятий</option><option value="5">+5 занятий</option><option value="1">+1 занятие</option></select><input class="in" id="t_ra" type="number" inputmode="numeric" placeholder="Сумма, ₸ (необязательно)"><button class="btn g" style="width:100%;margin-top:8px" onclick="tRenew()">Продлить</button>'+(TU.role=='админ'?'<button class="btn g" style="width:100%;margin-top:8px" onclick="tEdit()">Изменить клиента</button>':'')+'</div>'}
 var PLN=[['Абонемент взрослые · 10 занятий',10,'30000'],['Абонемент дети · 10 занятий',10,'20000'],['Персональные · абонемент 10 занятий',10,''],['Разовая групповая тренировка',1,'5000'],['Разовая персональная тренировка',1,'10000'],['Пробная групповая (бесплатно)',1,'0'],['Пробная персональная',1,'2000']];
 var GRP=['Мужчины 18+','Мужчины 40+','Девушки 18+','Дети 4–7 лет','Дети 7–13 лет','Дети 8–15 лет','Дети 13–17 лет','Персональные'];
 function tNewForm(){var n=$('#t_new');
@@ -231,6 +239,29 @@ function tSess(cf){var v=$('#s_g').value.split('|');smsg('Записываем�
   else if(j.error=='pin'||j.error=='locked'){tOut();tmsg('Войди заново.')}
   else smsg('Не получилось записать.')}).catch(function(){smsg('Не удалось связаться с таблицей. Попробуй позже.')})}
 function tStats(){smsg('Считаем…',true);tpost({action:'tstats'}).then(function(j){if(j.ok)smsg(sstat(j.stats),true);else smsg('Не получилось.')}).catch(function(){smsg('Не удалось связаться с таблицей.')})}
+var TC=null,TSTAFF=[],STS=['новая','позвонили','пришёл на пробное','купил абонемент','отказ'];
+function adminCard(){if(TU.role!='админ')return '';
+ return '<div class="card" style="margin:12px 0 0"><b>Администратор</b><div class="row" style="margin-top:8px"><button class="btn g" onclick="aSum(0)">Сводка: этот месяц</button><button class="btn g" onclick="aSum(1)">Прошлый месяц</button></div><button class="btn g" style="width:100%;margin-top:8px" onclick="aLeads()">Заявки</button><div id="a_out" style="margin-top:10px;font-size:14px"></div></div>'}
+function aerr(j){var o=$('#a_out');if(j.error=='pin'||j.error=='locked'){tOut();tmsg('Войди заново.')}else if(j.error=='role')o.textContent='Эта функция только для администратора.';else o.textContent='Не получилось.'}
+function aSum(b){var o=$('#a_out');o.textContent='Считаем…';tpost({action:'asummary',back:b}).then(function(j){if(!j.ok){aerr(j);return}
+ if(!j.rows.length){o.textContent='За этот месяц занятий не отмечено.';return}
+ var pay=j.rows.some(function(r){return r.pay>0});
+ o.innerHTML='<table style="width:100%;border-collapse:collapse"><tr class="mut"><td>Тренер</td><td>Взр.</td><td>Дети</td><td>Перс.</td><td>Всего</td>'+(pay?'<td>К выплате</td>':'')+'</tr>'+j.rows.map(function(r){return '<tr style="border-top:1px solid var(--ln)"><td style="padding:6px 0">'+esc(r.name)+'</td><td>'+r.adult+'</td><td>'+r.kids+'</td><td>'+r.pers+'</td><td><b>'+r.total+'</b></td>'+(pay?'<td>'+r.pay+'</td>':'')+'</tr>'}).join('')+'</table>'}).catch(function(){o.textContent='Не удалось связаться с таблицей.'})}
+function aLeads(){var o=$('#a_out');o.textContent='Загружаем…';tpost({action:'aleads'}).then(function(j){if(!j.ok){aerr(j);return}
+ if(!j.items.length){o.textContent='Заявок пока нет.';return}
+ o.innerHTML=j.items.map(function(x){return '<div style="border-top:1px solid var(--ln);padding:8px 0"><b>'+esc(x.name)+'</b> · '+esc(x.phone)+'<div class="mut">'+esc(x.date)+' · '+esc(x.interest)+' · '+esc(x.group)+'</div><select class="in" onchange="aSet('+x.row+',this.value)">'+STS.map(function(s){return '<option'+(s==x.status?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div>'}).join('')}).catch(function(){o.textContent='Не удалось связаться с таблицей.'})}
+function aSet(row,st){tpost({action:'astatus',row:row,status:st}).then(function(j){if(!j.ok)aerr(j)}).catch(function(){})}
+function grpList(cur){var a=GRP.slice();if(cur&&a.indexOf(cur)<0)a.unshift(cur);return a.map(function(x){return '<option'+(x==cur?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
+function emsg(t,ok){var m=$('#e_msg');if(m){m.textContent=t;m.style.color=ok?'#2ee6a6':'#ff8a93'}}
+function tEdit(){var j=TC;if(!j)return;
+ $('#t_res').innerHTML='<div class="card" style="margin:12px 0 0"><b>Изменить клиента</b><input class="in" id="e_name" value="'+esc(j.name)+'" maxlength="60"><select class="in" id="e_grp">'+grpList(j.group)+'</select><input class="in" id="e_plan" value="'+esc(j.plan)+'" maxlength="80"><input class="in" id="e_left" type="number" inputmode="numeric" placeholder="Осталось занятий (сейчас '+j.left+')"><input class="in" id="e_ph" type="text" inputmode="numeric" placeholder="Настоящий телефон (вместо временного)" maxlength="20"><button class="btn" style="width:100%;margin-top:10px" onclick="tSave()">Сохранить</button><div id="e_msg" style="margin-top:10px;font-size:14px"></div></div>'}
+function tSave(){emsg('Сохраняем…',true);
+ tpost({action:'aedit',phone:TC.key||TP,name:$('#e_name').value,group:$('#e_grp').value,plan:$('#e_plan').value,left:$('#e_left').value,newphone:$('#e_ph').value}).then(function(j){
+  if(j.ok){TP=j.key;TC=j;$('#t_res').innerHTML='<div class="card" style="margin:12px 0 0"><div style="color:#2ee6a6;font-weight:700">Сохранено</div><b>'+esc(j.name)+'</b><div class="mut">'+esc(j.plan)+' · '+esc(j.group)+'</div><div style="font-size:26px;font-weight:800">'+j.left+' <span class="mut" style="font-size:14px">из '+j.total+'</span></div></div>'}
+  else if(j.error=='exists')emsg('Такой телефон уже у клиента: '+j.name)
+  else if(j.error=='phone')emsg('Проверь телефон: минимум 10 цифр.')
+  else if(j.error=='pin'||j.error=='locked'||j.error=='role'){tOut();tmsg('Войди заново.')}
+  else emsg('Не получилось сохранить.')}).catch(function(){emsg('Не удалось связаться с таблицей.')})}
 function tVisit(cf){tmsg('Отмечаем…',true);
  tpost({action:'tvisit',phone:TP,confirm:cf}).then(function(j){
   if(j.ok){$('#t_res').innerHTML='<div class="card" style="margin:12px 0 0"><div style="color:#2ee6a6;font-weight:700">Занятие отмечено</div><b>'+esc(j.name)+'</b><div class="mut">Осталось '+j.left+' из '+j.total+'</div></div>';tmsg('',true)}
@@ -242,7 +273,8 @@ function grpOpts(){var n=[],seen={};GL.forEach(function(g){if(!seen[g[0]]){seen[
  var sel=$('#l_grp');if(sel&&n.length)sel.innerHTML='<option>Группа: пока не знаю</option>'+n.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
  if(n.length)GRP=n.concat(['Персональные'])}
 function loadSched(){if(!LEAD_URL)return;fetch(LEAD_URL+'?action=schedule').then(function(r){return r.json()}).then(function(j){if(j.ok&&j.rows&&j.rows.length){SROWS=j.rows;try{localStorage.setItem('bx_sched',JSON.stringify(j.rows))}catch(e){}bSched(SROWS);rdays();grpOpts()}}).catch(function(){})}
-setTimeout(function(){grpOpts();loadSched()},0);
+function loadStaff(){if(!LEAD_URL)return;fetch(LEAD_URL+'?action=staff').then(function(r){return r.json()}).then(function(j){if(j.ok&&j.names&&j.names.length)TSTAFF=j.names}).catch(function(){})}
+setTimeout(function(){grpOpts();loadSched();loadStaff()},0);
 function lmsg(t,ok){var m=$('#l_msg');m.textContent=t;m.style.color=ok?'#2ee6a6':'#ff8a93'}
 function sendLead(){
  var name=$('#l_name').value.trim(),phone=$('#l_phone').value.trim(),dg=phone.replace(/\D/g,'');
